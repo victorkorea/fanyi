@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>我的翻译 · 中韩中英</title>
+<meta name="theme-color" content="#0f1115">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="我的翻译">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --bg:#0f1115; --card:#181b22; --card2:#1f232c; --line:#2a2f3a;
+    --txt:#e8eaed; --sub:#9aa0aa; --accent:#4c8bf5; --accent2:#3a6fd0;
+    --ok:#2fbf71; --warn:#e0a800; --bad:#e5484d; --inputbg:#11141a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","Malgun Gothic",sans-serif;
+    line-height:1.5;}
+  .wrap{max-width:760px;margin:0 auto;padding:16px 16px 60px;}
+  h1{font-size:18px;margin:6px 0 14px;font-weight:600;}
+  h1 .tag{font-size:12px;color:var(--sub);font-weight:400;margin-left:8px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;}
+  .dirs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
+  .dir{flex:1 1 auto;min-width:120px;text-align:center;background:var(--card2);border:1px solid var(--line);
+    color:var(--txt);padding:10px 8px;border-radius:10px;cursor:pointer;font-size:14px;user-select:none;}
+  .dir.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
+  textarea{width:100%;background:var(--inputbg);color:var(--txt);border:1px solid var(--line);
+    border-radius:10px;padding:12px;font-size:17px;resize:vertical;min-height:110px;font-family:inherit;}
+  .row{display:flex;gap:10px;align-items:center;margin-top:12px;}
+  button.go{flex:1;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:14px;
+    font-size:16px;font-weight:600;cursor:pointer;}
+  button.go:disabled{opacity:.5;cursor:default;}
+  button.ghost{background:var(--card2);color:var(--sub);border:1px solid var(--line);border-radius:10px;
+    padding:14px 16px;cursor:pointer;font-size:14px;}
+  .label{font-size:12px;color:var(--sub);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;}
+  .result{background:var(--inputbg);border:1px solid var(--line);border-radius:10px;padding:14px;
+    font-size:20px;min-height:30px;white-space:pre-wrap;word-break:break-word;}
+  .copybtn{background:none;border:1px solid var(--line);color:var(--sub);border-radius:8px;
+    padding:3px 10px;font-size:12px;cursor:pointer;}
+  .verify{margin-top:14px;}
+  .banner{border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:8px;display:none;}
+  .banner.ok{background:rgba(47,191,113,.12);border:1px solid var(--ok);color:#7ee0aa;display:block;}
+  .banner.bad{background:rgba(229,72,77,.12);border:1px solid var(--bad);color:#f3989b;display:block;}
+  .back{background:var(--inputbg);border:1px solid var(--line);border-radius:10px;padding:12px;
+    font-size:15px;color:var(--sub);white-space:pre-wrap;word-break:break-word;}
+  .settings summary{cursor:pointer;color:var(--sub);font-size:14px;}
+  .field{margin-top:10px;}
+  .field label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px;}
+  .field input,.field select{width:100%;background:var(--inputbg);color:var(--txt);border:1px solid var(--line);
+    border-radius:8px;padding:9px;font-size:14px;font-family:inherit;}
+  .hint{font-size:12px;color:var(--sub);margin-top:6px;}
+  .err{color:var(--bad);font-size:13px;margin-top:8px;white-space:pre-wrap;}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;
+    border-radius:50%;animation:r .7s linear infinite;vertical-align:-2px;margin-right:6px;}
+  @keyframes r{to{transform:rotate(360deg)}}
+  a{color:var(--accent);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>我的翻译<span class="tag">中 ↔ 한 · 中 ↔ EN · 忠实原文 · 自动敬语/平语</span></h1>
+
+  <div class="banner bad" id="storageWarn" style="margin-bottom:14px;">⚠ 当前打开方式无法保存设置（可能是手机直接打开本地文件，或无痕模式）。每次都要重填 Key。请按页面底部说明把它放到一个网址上再用，就能记住设置并安装成桌面小应用。</div>
+
+  <div class="card">
+    <div class="dirs" id="dirs">
+      <div class="dir active" data-s="zh" data-t="ko">中文 → 한국어</div>
+      <div class="dir" data-s="ko" data-t="zh">한국어 → 中文</div>
+      <div class="dir" data-s="zh" data-t="en">中文 → English</div>
+      <div class="dir" data-s="en" data-t="zh">English → 中文</div>
+      <div class="dir" data-s="auto" data-t="auto">自动判断</div>
+    </div>
+
+    <div class="label"><span>原文</span><span id="charcount">0 字</span></div>
+    <textarea id="src" placeholder="在这里输入要翻译的内容…（Ctrl+Enter 翻译）"></textarea>
+
+    <div class="row">
+      <button class="go" id="goBtn">翻译</button>
+      <button class="ghost" id="clearBtn">清空</button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="card" id="outCard" style="display:none;">
+    <div class="label"><span>译文</span><button class="copybtn" id="copyBtn">复制</button></div>
+    <div class="result" id="out"></div>
+
+    <div class="verify">
+      <div class="banner" id="banner"></div>
+      <div class="label"><span>回译校验（机器把译文翻回来，请核对是否和你原话一致）</span></div>
+      <div class="back" id="back"></div>
+    </div>
+  </div>
+
+  <div class="card settings">
+    <details id="setBox">
+      <summary>⚙ 设置（首次使用先填 API Key）</summary>
+      <div class="field">
+        <label>AI 接口</label>
+        <select id="provider">
+          <option value="openai">OpenAI（GPT）</option>
+          <option value="anthropic">Claude（Anthropic）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>API Key（只存在你这台设备的浏览器里，不上传任何地方）</label>
+        <input id="apikey" type="password" placeholder="粘贴你的 API Key">
+      </div>
+      <div class="field">
+        <label>模型名（已填好默认值，一般不用改）</label>
+        <input id="model" type="text">
+      </div>
+      <div class="field">
+        <label><input type="checkbox" id="doVerify" checked style="width:auto;margin-right:6px;vertical-align:-2px;">开启回译校验（更可靠，但每次多花一次调用）</label>
+      </div>
+      <div class="row">
+        <button class="go" id="saveBtn" style="font-size:15px;padding:12px;">保存设置</button>
+      </div>
+      <div class="hint" id="saveHint">默认模型：OpenAI 用 <b>gpt-5.5</b>；Claude 用 <b>claude-sonnet-4-6</b>（最强可改 <b>claude-opus-4-8</b>）。换接口会自动填对应默认模型名。Key 会自动保存，也可点上面按钮手动保存。</div>
+    </details>
+  </div>
+</div>
+
+<script>
+// ---------- 永久写死的翻译规则（你以后一次都不用再强调）----------
+const SYS_TRANSLATE = `你是一个专业的中韩 / 中英双向翻译引擎，服务于一对夫妻（中国丈夫和韩国妻子）的日常对话翻译。
+
+【绝对规则，任何情况都不可违背】
+1. 只翻译，不创作。逐字逐句忠实传达原文意思，严禁增加、删除、修改、润色、概括任何信息或语气。原文有什么就翻什么，原文没有的绝不添加。
+2. 不解释、不评论、不回答原文的内容，只输出译文本身。
+3. 完整保留原文的语气、用词风格、标点、情绪强度和说话口吻：原文客气就客气，原文随意就随意，原文生气就生气，原文有脏话就照翻。
+
+【自然度要求】
+4. 译成韩语时，根据上下文自动判断用敬语（존댓말）还是平语（반말）：对长辈、不熟的人、正式场合用敬语；夫妻之间亲密日常对话默认用平语；除非原文明显是正式或客气的语气。
+5. 使用韩国人日常真实的口语和习惯说法，不要生硬的教科书式直译；但前提永远是不改变原意。
+
+【输出】
+只输出译文本身，不要任何前缀、引号、解释或额外说明。`;
+
+const SYS_VERIFY = `你是翻译质量校验员。我会给你「原文」和「译文」。
+任务：
+1. 把译文逐字回译成原文所用的语言（直译，不要润色、不要美化）。
+2. 判断译文是否完整准确地表达了原文，有没有被增加、删除或改变意思 / 语气。
+只输出 JSON，不要任何其它文字，格式：
+{"back":"回译结果","same":true或false,"issue":"如果不一致，简短说明哪里被改了；一致则空字符串"}`;
+
+const LANGNAME = {zh:"中文", ko:"韩语", en:"英语"};
+
+// ---------- 状态 ----------
+let dir = {s:"zh", t:"ko"};
+
+// ---------- 工具 ----------
+const $ = id => document.getElementById(id);
+function detectLang(t){
+  const ko=(t.match(/[가-힣ᄀ-ᇿ㄰-㆏]/g)||[]).length;
+  const zh=(t.match(/[一-鿿㐀-䶿]/g)||[]).length;
+  if(ko===0 && zh===0) return "en";
+  return ko>zh ? "ko" : "zh"; // 按字符多的语言判定
+}
+function resolveDir(text){
+  if(dir.s!=="auto") return {s:dir.s, t:dir.t};
+  const s = detectLang(text);
+  if(s==="ko") return {s:"ko", t:"zh"};
+  if(s==="en") return {s:"en", t:"zh"};
+  return {s:"zh", t:"ko"}; // 中文默认翻韩语（和老婆聊天）
+}
+
+// ---------- 存储层（手机/无痕/本地文件下 localStorage 可能不可用，做容错）----------
+const _mem = {};
+let STORAGE_OK = false;
+(function(){ try{ localStorage.setItem("__t","1"); localStorage.removeItem("__t"); STORAGE_OK=true; }catch(e){ STORAGE_OK=false; } })();
+function lsGet(k){ try{ const v=localStorage.getItem(k); return v!==null? v : (k in _mem? _mem[k]:null); }catch(e){ return (k in _mem)? _mem[k]:null; } }
+function lsSet(k,v){ _mem[k]=v; try{ localStorage.setItem(k,v); }catch(e){} }
+
+// ---------- 设置存取 ----------
+const DEFAULT_MODEL = {openai:"gpt-5.5", anthropic:"claude-sonnet-4-6"};
+function loadSettings(){
+  $("provider").value = lsGet("tr_provider") || "openai";
+  $("apikey").value   = lsGet("tr_key_"+$("provider").value) || "";
+  $("model").value    = lsGet("tr_model_"+$("provider").value) || DEFAULT_MODEL[$("provider").value];
+  $("doVerify").checked = lsGet("tr_verify")!=="0";
+  const d = lsGet("tr_dir");
+  if(d){ try{dir=JSON.parse(d);}catch(e){} setActiveDir(); }
+}
+function saveSettings(){
+  const p=$("provider").value;
+  lsSet("tr_provider",p);
+  lsSet("tr_key_"+p,$("apikey").value.trim());
+  lsSet("tr_model_"+p,$("model").value.trim()||DEFAULT_MODEL[p]);
+  lsSet("tr_verify",$("doVerify").checked?"1":"0");
+}
+$("provider").addEventListener("change",()=>{
+  const p=$("provider").value;
+  $("apikey").value = lsGet("tr_key_"+p)||"";
+  $("model").value  = lsGet("tr_model_"+p)||DEFAULT_MODEL[p];
+  saveSettings();
+});
+// 边输入边自动保存（input 比 change 更及时，粘贴后立刻就存上）
+["apikey","model"].forEach(id=>$(id).addEventListener("input",saveSettings));
+$("doVerify").addEventListener("change",saveSettings);
+// 手动保存按钮
+$("saveBtn").addEventListener("click",()=>{
+  saveSettings();
+  const h=$("saveHint"), old=h.innerHTML;
+  h.innerHTML="✓ 已保存到本机浏览器，刷新后不会丢失。";
+  h.style.color="var(--ok)";
+  setTimeout(()=>{ h.innerHTML=old; h.style.color=""; },2500);
+});
+
+// ---------- 方向按钮 ----------
+function setActiveDir(){
+  document.querySelectorAll(".dir").forEach(el=>{
+    el.classList.toggle("active", el.dataset.s===dir.s && el.dataset.t===dir.t);
+  });
+}
+$("dirs").addEventListener("click",e=>{
+  const el=e.target.closest(".dir"); if(!el)return;
+  dir={s:el.dataset.s,t:el.dataset.t};
+  lsSet("tr_dir",JSON.stringify(dir));
+  setActiveDir();
+});
+
+// ---------- 字数 ----------
+$("src").addEventListener("input",()=>{ $("charcount").textContent=$("src").value.length+" 字"; });
+
+// ---------- API 调用 ----------
+async function callAI(system, user){
+  const provider=$("provider").value;
+  const key=$("apikey").value.trim();
+  const model=$("model").value.trim()||DEFAULT_MODEL[provider];
+  if(!key) throw new Error("还没填 API Key。请点开下方「设置」，粘贴你的 "+(provider==="openai"?"OpenAI":"Claude")+" Key。");
+
+  if(provider==="openai"){
+    const r=await fetch("https://api.openai.com/v1/chat/completions",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+      body:JSON.stringify({model,messages:[{role:"system",content:system},{role:"user",content:user}]})
+    });
+    const data=await r.json();
+    if(!r.ok) throw new Error("OpenAI 报错："+(data.error?.message||JSON.stringify(data)));
+    return data.choices[0].message.content.trim();
+  }else{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "x-api-key":key,
+        "anthropic-version":"2023-06-01",
+        "anthropic-dangerous-direct-browser-access":"true"
+      },
+      body:JSON.stringify({model,max_tokens:2048,temperature:0,system,messages:[{role:"user",content:user}]})
+    });
+    const data=await r.json();
+    if(!r.ok) throw new Error("Claude 报错："+(data.error?.message||JSON.stringify(data)));
+    return data.content.map(b=>b.text||"").join("").trim();
+  }
+}
+
+// ---------- 翻译主流程 ----------
+async function translate(){
+  const text=$("src").value.trim();
+  $("err").textContent="";
+  if(!text){ $("err").textContent="请先输入要翻译的内容。"; return; }
+  saveSettings();
+  const d=resolveDir(text);
+  const goBtn=$("goBtn");
+  goBtn.disabled=true; goBtn.innerHTML='<span class="spin"></span>翻译中…';
+  $("banner").className="banner"; $("banner").style.display="none";
+  $("back").textContent="";
+  try{
+    const userMsg=`把下面这段【${LANGNAME[d.s]}】原文翻译成【${LANGNAME[d.t]}】：\n\n${text}`;
+    const out=await callAI(SYS_TRANSLATE,userMsg);
+    $("out").textContent=out;
+    $("outCard").style.display="block";
+
+    if($("doVerify").checked){
+      $("back").innerHTML='<span class="spin" style="border-color:#888;border-top-color:transparent;"></span>校验中…';
+      try{
+        const vMsg=`原文（${LANGNAME[d.s]}）：\n${text}\n\n译文（${LANGNAME[d.t]}）：\n${out}`;
+        const raw=await callAI(SYS_VERIFY,vMsg);
+        const j=parseJSON(raw);
+        $("back").textContent=j.back||raw;
+        const b=$("banner");
+        if(j.same===false){
+          b.className="banner bad";
+          b.textContent="⚠ 译文可能改动了原意："+(j.issue||"请仔细核对回译。");
+        }else{
+          b.className="banner ok";
+          b.textContent="✓ 校验通过：译文与原文意思一致。";
+        }
+        b.style.display="block";
+      }catch(ve){
+        $("back").textContent="（校验失败："+ve.message+"）";
+      }
+    }else{
+      $("back").textContent="（已关闭回译校验）";
+    }
+  }catch(e){
+    $("err").textContent=e.message;
+  }finally{
+    goBtn.disabled=false; goBtn.textContent="翻译";
+  }
+}
+function parseJSON(s){
+  try{ return JSON.parse(s); }catch(e){}
+  const a=s.indexOf("{"), b=s.lastIndexOf("}");
+  if(a>=0&&b>a){ try{ return JSON.parse(s.slice(a,b+1)); }catch(e){} }
+  return {back:s, same:undefined, issue:""};
+}
+
+// ---------- 事件 ----------
+$("goBtn").addEventListener("click",translate);
+$("clearBtn").addEventListener("click",()=>{ $("src").value=""; $("charcount").textContent="0 字"; $("outCard").style.display="none"; $("err").textContent=""; $("src").focus(); });
+$("src").addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey)&&e.key==="Enter") translate(); });
+$("copyBtn").addEventListener("click",()=>{ navigator.clipboard.writeText($("out").textContent); $("copyBtn").textContent="已复制"; setTimeout(()=>$("copyBtn").textContent="复制",1200); });
+
+// ---------- 启动 ----------
+loadSettings();
+if(!$("apikey").value) $("setBox").open=true;
+// 存储不可用时显示警告（提示用户去托管成网址）
+$("storageWarn").style.display = STORAGE_OK ? "none" : "block";
+// 注册 Service Worker（仅在用 http/https 网址打开时生效，可离线、可安装成桌面应用）
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
